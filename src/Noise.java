@@ -2,6 +2,11 @@ import java.lang.Math;
 
 public class Noise {
 
+    Vec v10 = new Vec();
+    Vec v11 = new Vec();
+    Vec v12 = new Vec();
+    Vec v13 = new Vec();
+
     Vec vec = new Vec ();
 
     public Vec [][] mapGen (int frequency) {
@@ -23,34 +28,39 @@ public class Noise {
         double x = x1 * (double)(vecMap.length - 1);
         double y = y1 * (double)(vecMap.length - 1);
 
-        Vec v00 = vecMap [(int)Math.floor(x)][(int)Math.floor(y)];
-        Vec v01 = vecMap [(int)Math.floor(x)][(int)Math.ceil(y)];
-        Vec v02 = vecMap [(int)Math.ceil(x)][(int)Math.ceil(y)];
-        Vec v03 = vecMap [(int)Math.ceil(x)][(int)Math.floor(y)];
+        int fX = (int)x;
+        int fY = (int)y;
+        int cX = (int)(x + 1.0);
+        int cY = (int)(y + 1.0);
 
-        Vec v10 = new Vec(x - Math.floor(x), y - Math.floor(y));
-        Vec v11 = new Vec(x - Math.floor(x), y - Math.ceil(y));
-        Vec v12 = new Vec(x - Math.ceil(x), y - Math.ceil(y));
-        Vec v13 = new Vec(x - Math.ceil(x), y - Math.floor(y));
+        Vec v00 = vecMap [fX][fY]; // floor = (int)x
+        Vec v01 = vecMap [fX][cY]; // ceil = (int)(x+1.0)
+        Vec v02 = vecMap [cX][cY];
+        Vec v03 = vecMap [cX][fY];
+
+        v10.set(fX, fY);
+        v11.set(fX, cY);
+        v12.set(cX, cY);
+        v13.set(cX, fY);
 
         v10.normalize();
         v11.normalize();
         v12.normalize();
         v13.normalize();
 
-        double temp1 = lerp (
+        double temp1 = slerp(
                 Vec.dotProd(v00, v10),
                 Vec.dotProd(v01, v11),
                 (y - (int)y)
         );
 
-        double temp2 = lerp (
+        double temp2 = slerp(
                 Vec.dotProd(v03, v13),
                 Vec.dotProd(v02, v12),
                 (y - (int)y)
         );
 
-        double temp3 = lerp (
+        double temp3 = slerp(
                 temp1,
                 temp2,
                 (x - (int)x)
@@ -59,8 +69,12 @@ public class Noise {
         return amplitude * ((temp3/2.0) + 0.5);
     }
 
-    public double lerp (double in1, double in2, double amt) {
+    public double slerp(double in1, double in2, double amt) {
         return in1 + ((in2-in1) * fade(amt));
+    }
+
+    public double lerp(double in1, double in2, double amt) {
+        return in1 + ((in2 - in1) * amt);
     }
 
     public double fade (double t) {
@@ -82,6 +96,4 @@ public class Noise {
         }
 
     }
-
-
 }

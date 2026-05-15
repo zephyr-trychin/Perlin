@@ -26,15 +26,15 @@ public class Vec {
         return cross;
     }
 
-    public Vec normalize () {
-        double length = java.lang.Math.sqrt(
-                vec[0]*vec[0]+
-                        vec[1]*vec[1]
-        );
-        return new Vec(
-                vec[0]/length,
-                vec[1]/length
-        );
+    public void normalize () {
+
+        double d = vec[0]*vec[0]+vec[1]*vec[1];
+        double sqrt = Double.longBitsToDouble( ( ( Double.doubleToLongBits( d )-(1l<<52) )>>1 ) + ( 1l<<61 ) );
+        double length = (sqrt + d/sqrt)/2.0;
+
+        vec[0] /= length;
+        vec[1] /= length;
+
     }
 
 }

@@ -11,7 +11,7 @@ public class Perlin extends JPanel {
     int width = 512;
     int height = 512;
     int[] ARGB;
-    int octaves = 10;
+    int octaves =3;
     int baseOctave = 4;
 
     static Perlin me = new Perlin();
@@ -20,7 +20,11 @@ public class Perlin extends JPanel {
 
     Noise noise = new Noise();
 
+    Shader shader = new Shader();
+
     ArrayList mapOctaves = new ArrayList <Vec[][]> ();
+
+    double[][] scaledMapValues = new double[width][height];
 
     BufferedImage rgb_image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 
@@ -48,7 +52,8 @@ public class Perlin extends JPanel {
                     try {
                         Thread.sleep(5);
                         for (int i = 0; i < me.octaves; i++) {
-                            me.noise.rotVecMap ((Vec[][]) me.mapOctaves.get(i), 0.01 * i);
+                            me.noise.rotVecMap ((Vec[][]) me.mapOctaves.get(i), 0.05 * (i+1));
+                            me.populateScaledMap();
                         }
 
                         frame.repaint();
@@ -76,12 +81,10 @@ public class Perlin extends JPanel {
             @Override
             public void keyReleased(KeyEvent e) {
                 switch (e.getKeyCode()) {
-                    case KeyEvent.VK_SPACE:
-                                me.vecMap = me.noise.mapGen(5);
-                        break;
                     case KeyEvent.VK_M:
                         for (int i = 0; i < me.octaves; i++) {
                             me.mapOctaves.set(i, me.noise.mapGen((i * 2) + me.baseOctave));
+                            me.populateScaledMap();
                         }
 
                 }
@@ -106,8 +109,6 @@ public class Perlin extends JPanel {
             }
         }
 
-        me.vecMap = me.noise.mapGen(5);
-
         for (int j = 0; j < octaves; j++) {
             me.mapOctaves.add(me.noise.mapGen((j * 2) + me.baseOctave));
         }
@@ -126,18 +127,42 @@ public class Perlin extends JPanel {
 
         for (int i = 0; i < height; i++) {
             for (int j = 0; j < width; j++) {
-                int col = (int) (255.0 * fractalPerlin(
-                        (double)j/(double)width,
-                        (double)i/(double)height,
-                        octaves,
-                        1
-                ));
-                ARGB [(i * width) + j] = (col << 16) | (col << 8) | (col);
+                int col = shader.topo(
+                        scaledMapValues[i][j],
+                        0.1,
+                        0.05
+                        );
+
+                ARGB [(i * width) + j] = col;
              }
         }
 
         rgb_image.setRGB(0, 0, width, height, ARGB, 0, width);
         g.drawImage(rgb_image, 0, 0, null);
+    }
+
+    public void populateScaledMap () {
+
+        double lowvalue = 1;
+        double highvalue = 0;
+        for (int i = 0; i < width; i++) {
+            for (int j = 0; j < height; j++) {
+                double curNoise = fractalPerlin((double) i / (double) width, (double) j / (double) height, octaves,1);
+                scaledMapValues[i][j] = curNoise;
+                if (curNoise > highvalue) {
+                    highvalue = curNoise;
+                }
+                if (curNoise < lowvalue) {
+                    lowvalue = curNoise;
+                }
+            }
+        }
+
+        for (int i = 0; i < width; i++) {
+            for (int j = 0; j < height; j++) {
+                scaledMapValues[i][j] = ((scaledMapValues[i][j] - lowvalue) / (highvalue - lowvalue));
+            }
+        }
     }
 
     public double fractalPerlin (double x, double y, int octaves, double amplitude) {
